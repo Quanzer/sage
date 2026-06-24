@@ -1,0 +1,23 @@
+llm:
+  provider: "ollama"
+  model: "llama3.2"
+  base_url: "http://localhost:11434"
+  temperature: 0.2
+  max_tokens: 512
+
+embeddings:
+  model: "all-MiniLM-L6-v2"   # local sentence-transformers, no API needed
+
+retrieval:
+  top_k: 5                    # chunks to retrieve
+  chunk_size: 300             # words per chunk
+  chunk_overlap: 50           # overlap between chunks
+  use_reranker: false         # enable later once base pipeline works
+
+chroma:
+  persist_directory: "./artifacts/cache/chroma"
+  collection_name: "nba_stats"
+
+data:
+  seasons: ["2024-25"]
+  cache_path: "./artifacts/cache/players.json"
