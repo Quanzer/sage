@@ -49,6 +49,7 @@ def player_to_document(player: dict) -> dict:
     position = player.get("position", "N/A")
     age = player.get("age", "N/A")
     season = player.get("season", "N/A")
+    season_display = f"{int(season)-1}-{str(season)[2:]}" if isinstance(season, int) else season
     games = player.get("games", "N/A")
     games_started = player.get("gamesStarted", "N/A")
 
@@ -91,7 +92,7 @@ def player_to_document(player: dict) -> dict:
 
     # Build the natural language document in sections
     text = f"""Player: {name}
-Team: {team} | Position: {position} | Age: {age} | Season: {season}-{str(season)[2:]}
+Team: {team} | Position: {position} | Age: {age} | Season: {season_display}
 Games Played: {games} | Games Started: {games_started}
 
 SCORING
