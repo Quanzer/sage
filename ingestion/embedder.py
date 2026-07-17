@@ -82,8 +82,7 @@ def embed_and_store(documents: list[dict], config: dict) -> chromadb.Collection:
         metadatas.append({
             "player_name": doc["metadata"]["player_name"],
             "team": doc["metadata"]["team"],
-            "position": doc["metadata"]["position"],
-            "season": int(doc["metadata"]["season"]),
+            "games_played": int(doc["metadata"].get("games_played", 0)),
         })
 
     # Embed in batches of 64 to avoid memory issues

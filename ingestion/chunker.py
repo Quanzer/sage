@@ -1,15 +1,12 @@
 """
 ingestion/chunker.py
 
-Converts raw player stat dicts into human-readable text documents.
-This is a critical step — the LLM and embedding model need natural language,
-not raw JSON keys and numbers.
+Converts player dicts (season totals + game logs) into text documents for RAG.
+Each player gets one document with season summary + recent game-by-game breakdown.
 
-Design decision: one document per player, structured in sections.
-This keeps each chunk self-contained and semantically coherent.
-
-Data flow:
-    artifacts/cache/players.json --> chunker.py --> list of text documents
+This enables two query types:
+    Season-level: "What were LeBron's stats this season?"
+    Game-level:   "How did Curry play against Boston?"
 """
 
 import json
@@ -23,147 +20,83 @@ def load_config(config_path: str = "config.yaml") -> dict:
 
 
 def pct(value: Optional[float], decimals: int = 1) -> str:
-    """Converts a decimal like 0.519 to '51.9%'. Returns 'N/A' if None."""
     if value is None:
         return "N/A"
     return f"{round(value * 100, decimals)}%"
 
 
-def stat(value, suffix: str = "", default: str = "N/A") -> str:
-    """Formats a stat value with optional suffix. Returns default if None."""
-    if value is None:
-        return default
-    return f"{value}{suffix}"
-
-
 def player_to_document(player: dict) -> dict:
     """
-    Converts a single player stat dict into a structured text document.
-
-    Returns a dict with:
-        - text: the full natural language document (what gets embedded)
-        - metadata: player name, team, id (used for filtering/display)
+    Converts a player dict into a natural language text document.
+    Includes season totals + last N game logs for richer retrieval.
     """
-    name = player.get("playerName", "Unknown")
+    name = player.get("player_name", "Unknown")
     team = player.get("team", "N/A")
-    position = player.get("position", "N/A")
-    age = player.get("age", "N/A")
-    season = player.get("season", "N/A")
-    season_display = f"{int(season)-1}-{str(season)[2:]}" if isinstance(season, int) else season
-    games = player.get("games", "N/A")
-    games_started = player.get("gamesStarted", "N/A")
+    games = player.get("games_played", 0)
+    totals = player.get("season_totals", {})
+    game_logs = player.get("game_logs", [])
 
-    # --- Scoring ---
-    points = player.get("points", 0)
-    ppg = round(points / games, 1) if games else 0
-    fg = player.get("fieldGoals", 0)
-    fga = player.get("fieldAttempts", 0)
-    fg_pct = pct(player.get("fieldPercent"))
-    three_fg = player.get("threeFg", 0)
-    three_fga = player.get("threeAttempts", 0)
-    three_pct = pct(player.get("threePercent"))
-    ft = player.get("ft", 0)
-    fta = player.get("ftAttempts", 0)
-    ft_pct = pct(player.get("ftPercent"))
-    efg_pct = pct(player.get("effectFgPercent"))
 
-    # --- Rebounds / Assists / Defense ---
-    total_rb = player.get("totalRb", 0)
-    off_rb = player.get("offensiveRb", 0)
-    def_rb = player.get("defensiveRb", 0)
-    rpg = round(total_rb / games, 1) if games else 0
-    assists = player.get("assists", 0)
-    apg = round(assists / games, 1) if games else 0
-    steals = player.get("steals", 0)
-    blocks = player.get("blocks", 0)
-    turnovers = player.get("turnovers", 0)
-    fouls = player.get("personalFouls", 0)
+    # Season summary section
+    season_section = f"""Player: {name}
+Team: {team} | Season: 2025-26
+Games Played: {games}
 
-    # --- Advanced ---
-    per = player.get("per")
-    ts_pct = pct(player.get("tsPercent"))
-    usage = player.get("usagePercent")
-    win_shares = player.get("winShares")
-    vorp = player.get("vorp")
-    assist_pct = player.get("assistPercent")
-    block_pct = player.get("blockPercent")
-    steal_pct = player.get("stealPercent")
-    bpm = player.get("box")  # Box Plus/Minus
+SEASON AVERAGES
+Points Per Game: {totals.get('ppg', 'N/A')} PPG ({totals.get('points', 'N/A')} total)
+Rebounds Per Game: {totals.get('rpg', 'N/A')} RPG ({totals.get('rebounds', 'N/A')} total)
+Assists Per Game: {totals.get('apg', 'N/A')} APG ({totals.get('assists', 'N/A')} total)
+Steals: {totals.get('steals', 'N/A')} | Blocks: {totals.get('blocks', 'N/A')} | Turnovers: {totals.get('turnovers', 'N/A')}
+FG%: {pct(totals.get('fg_pct'))} | 3PT%: {pct(totals.get('fg3_pct'))} | FT%: {pct(totals.get('ft_pct'))}"""
 
-    # Build the natural language document in sections
-    text = f"""Player: {name}
-Team: {team} | Position: {position} | Age: {age} | Season: {season_display}
-Games Played: {games} | Games Started: {games_started}
+    # Recent games section
+    game_lines = []
+    for g in game_logs[:10]:  # last 10 games
+        date = g.get("GAME_DATE", "N/A")
+        matchup = g.get("MATCHUP", "N/A")
+        wl = g.get("WL", "N/A")
+        pts = g.get("PTS", 0)
+        reb = g.get("REB", 0)
+        ast = g.get("AST", 0)
+        stl = g.get("STL", 0)
+        blk = g.get("BLK", 0)
+        fg_pct = g.get("FG_PCT", 0)
+        fg3_pct = g.get("FG3_PCT", 0)
+        min_played = g.get("MIN", "N/A")
+        game_lines.append(
+            f"  {date} | {matchup} ({wl}) | {pts}pts {reb}reb {ast}ast "
+            f"{stl}stl {blk}blk | FG: {pct(fg_pct)} 3PT: {pct(fg3_pct)} | {min_played} min"
+        )
 
-SCORING
-Points Per Game: {ppg} PPG ({points} total)
-Field Goals: {fg}/{fga} ({fg_pct})
-Three-Pointers: {three_fg}/{three_fga} ({three_pct})
-Free Throws: {ft}/{fta} ({ft_pct})
-Effective FG%: {efg_pct}
-
-REBOUNDING & PLAYMAKING
-Rebounds Per Game: {rpg} RPG ({total_rb} total | {off_rb} offensive, {def_rb} defensive)
-Assists Per Game: {apg} APG ({assists} total)
-Steals: {steals} | Blocks: {blocks} | Turnovers: {turnovers} | Fouls: {fouls}
-
-ADVANCED METRICS
-Player Efficiency Rating (PER): {stat(per)}
-True Shooting %: {ts_pct}
-Usage Rate: {stat(usage, '%')}
-Win Shares: {stat(win_shares)}
-VORP (Value Over Replacement): {stat(vorp)}
-Box Plus/Minus (BPM): {stat(bpm)}
-Assist %: {stat(assist_pct, '%')} | Block %: {stat(block_pct, '%')} | Steal %: {stat(steal_pct, '%')}"""
+    recent_section = "RECENT GAMES (last 10)\n" + "\n".join(game_lines) if game_lines else ""
+    text = season_section + "\n\n" + recent_section
 
     return {
-        "text": text,
+        "text": text.strip(),
         "metadata": {
-            "player_id": player.get("playerId"),
+            "player_id": str(player.get("player_id", "")),
             "player_name": name,
             "team": team,
-            "position": position,
-            "season": season,
+            "games_played": games,
         }
     }
 
 
 def chunk_players(players: list[dict], config: dict) -> list[dict]:
-    """
-    Converts all player dicts into text documents.
-
-    Args:
-        players: Raw player stat dicts from fetcher
-        config: Loaded config.yaml
-
-    Returns:
-        List of document dicts with 'text' and 'metadata' keys
-    """
-    documents = []
-
-    for player in players:
-        doc = player_to_document(player)
-        documents.append(doc)
-
+    """Converts all player dicts into text documents."""
+    documents = [player_to_document(p) for p in players]
     print(f"Chunked {len(documents)} player documents.")
     return documents
 
 
 if __name__ == "__main__":
-    import json
-
     config = load_config()
-
-    # Load cached player data
-    with open(config["data"]["cache_path"], "r") as f:
+    with open(config["data"]["cache_path"]) as f:
         players = json.load(f)
 
     documents = chunk_players(players, config)
 
-    # Show sample output
     print("\n--- Sample document ---\n")
     print(documents[0]["text"])
-    print("\n--- Metadata ---")
-    print(documents[0]["metadata"])
-    print(f"\nTotal documents: {len(documents)}")
-    print(f"Avg document length: {sum(len(d['text']) for d in documents) // len(documents)} chars")
+    print(f"\nTotal: {len(documents)} docs")
+    print(f"Avg length: {sum(len(d['text']) for d in documents) // len(documents)} chars")

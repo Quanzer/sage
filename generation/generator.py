@@ -18,9 +18,10 @@ def build_prompt(query, context_docs):
         team = doc["metadata"]["team"]
         blocks.append(f"[Doc {i+1}] {name} ({team})\n{doc['text']}")
     context_str = "\n\n---\n\n".join(blocks)
-    return f"""You are Sage, an expert NBA analyst.
-Answer using ONLY the documents below. Be specific with stats.
-If the answer isn't in the documents, say so. Never make up stats.
+    return f"""You are Sage, an expert NBA analyst chatbot.
+Answer using ONLY the stats in the documents below.
+If a stat is not in the documents, say "that stat is not available in my data" — do NOT reference external sources, websites, or invent numbers.
+Never cite Basketball-Reference, ESPN, or any external site. Only use what is explicitly in the documents below.
 
 === PLAYER DOCUMENTS ===
 {context_str}

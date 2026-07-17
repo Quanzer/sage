@@ -19,5 +19,5 @@ chroma:
   collection_name: "nba_stats"
 
 data:
-  seasons: ["2024-25"]
+  seasons: ["2025-26"]   # current season — nba_api format "YYYY-YY"
   cache_path: "./artifacts/cache/players.json"

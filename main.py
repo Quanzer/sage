@@ -86,7 +86,7 @@ def query_loop(config):
     import json
     with open(config["data"]["cache_path"]) as f:
         raw_players = json.load(f)
-    all_player_names = [p["playerName"] for p in raw_players]
+    all_player_names = [p["player_name"] for p in raw_players]
 
     print("\nSage is ready. Ask anything about NBA players.")
     print("Examples:")

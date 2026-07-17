@@ -138,7 +138,6 @@ class HybridRetriever:
             key = hit["metadata"]["player_name"] + "_" + hit["metadata"]["team"]
             rrf_scores[key] = rrf_scores.get(key, 0) + 1 / (k + rank + 1)
             doc_store[key] = hit
-
         sorted_keys = sorted(rrf_scores, key=lambda k: rrf_scores[k], reverse=True)
 
         results = []

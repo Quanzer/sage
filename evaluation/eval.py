@@ -35,23 +35,23 @@ def load_config(config_path="config.yaml"):
 TEST_SET = [
     {
         "question": "What were Stephen Curry's shooting stats this season?",
-        "ground_truth": "Stephen Curry shot 44.8% from the field, 39.7% from three, and 93.3% from the free throw line in the 2024-25 season."
+        "ground_truth": "Stephen Curry shot around 45% from the field and around 40% from three in the 2025-26 season for the Golden State Warriors."
     },
     {
-        "question": "Tell me about Nikola Jokic's advanced metrics this season.",
-        "ground_truth": "Nikola Jokic posted elite advanced metrics including a high PER, win shares, and VORP for the Denver Nuggets in 2024-25."
+        "question": "Tell me about Nikola Jokic's rebounding and assists this season.",
+        "ground_truth": "Nikola Jokic averaged strong rebounding and assists numbers for the Denver Nuggets in the 2025-26 season."
     },
     {
         "question": "How many points per game did LeBron James average?",
-        "ground_truth": "LeBron James averaged points per game for the Los Angeles Lakers in the 2024-25 season."
+        "ground_truth": "LeBron James averaged points per game for the Los Angeles Lakers in the 2025-26 season."
     },
     {
-        "question": "What were Shai Gilgeous-Alexander's efficiency metrics?",
-        "ground_truth": "Shai Gilgeous-Alexander led OKC with elite scoring and strong advanced metrics including PER and VORP in 2024-25."
+        "question": "What were Shai Gilgeous-Alexander's stats this season?",
+        "ground_truth": "Shai Gilgeous-Alexander led OKC with elite scoring and high points per game in the 2025-26 season."
     },
     {
         "question": "How does Curry compare to LeBron James in assists?",
-        "ground_truth": "LeBron James has more assists per game than Stephen Curry in the 2024-25 season."
+        "ground_truth": "LeBron James has more assists per game than Stephen Curry in the 2025-26 season."
     },
 ]
 
